@@ -52,3 +52,32 @@ class TestDistill:
         second = (tmp_path / "mem" / "MEMORY.md").read_text()
         assert first == second
         assert second.count("remember to check the pipeline") == 1
+
+
+class TestDistillPolish:
+    def test_duplicate_bodies_collapsed(self, run_cli, tmp_path, capsys):
+        run_cli("init")
+        _seed_note(run_cli, "remember the pipeline")
+        _seed_note(run_cli, "remember the pipeline")
+        assert run_cli("distill", "--last", "1") == 0
+        out = capsys.readouterr().out
+        assert out.count("remember the pipeline") == 1
+
+    def test_bullet_marker_stripped(self, run_cli, tmp_path, capsys):
+        run_cli("init")
+        # write a plain bullet line WITHOUT the timestamp prefix, as hand-edited notes have
+        (tmp_path / "mem" / "daily" / f"{_today()}.md").write_text(
+            f"# {_today()}\n- remember the pipeline\n", encoding="utf-8"
+        )
+        assert run_cli("distill", "--last", "1") == 0
+        out = capsys.readouterr().out
+        assert "- remember the pipeline" in out
+        assert "- - remember" not in out
+
+    def test_timestamped_lines_still_stripped(self, run_cli, tmp_path, capsys):
+        run_cli("init")
+        _seed_note(run_cli, "remember to check the pipeline")
+        assert run_cli("distill", "--last", "1") == 0
+        out = capsys.readouterr().out
+        assert "remember to check the pipeline" in out
+        assert not out.lstrip().startswith("- - ")

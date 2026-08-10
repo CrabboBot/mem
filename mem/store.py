@@ -38,4 +38,4 @@ def status_lines(cfg: Config) -> list:
         ("memory_file", cfg.memory_file),
         ("config", cfg.config_file),
     ]
-    return [f"{label}: {path} ({'present' if path.exists() else 'missing'})" for label, path in items]
+    return [f"{label}: {path.resolve()} ({'present' if path.exists() else 'missing'})" for label, path in items]
