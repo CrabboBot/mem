@@ -21,3 +21,18 @@ Finds notes across daily files and MEMORY.md so past context can be retrieved qu
 - **WHEN** the user runs `mem search "note" --limit 3` and more than 3 matches exist
 - **THEN** exactly 3 matches are printed
 
+### Requirement: Context lines and JSON output
+`mem search` SHALL accept `--context <n>` to print up to `n` lines of surrounding context per match, and `--json` to emit results as machine-readable JSON. With `--json`, each result SHALL include file path, line number, the matching line text, and (when `--context` is given) the context lines.
+
+#### Scenario: Context lines printed around a match
+- **WHEN** the user runs `mem search "deployed" --context 1` and the matching line has a preceding line
+- **THEN** output includes the preceding line before the match line
+
+#### Scenario: JSON output shape
+- **WHEN** the user runs `mem search "deployed" --json`
+- **THEN** output is valid JSON with a `results` array whose entries have `file`, `line`, and `text` fields
+
+#### Scenario: JSON with context
+- **WHEN** the user runs `mem search "deployed" --context 1 --json`
+- **THEN** each JSON result includes a `context` array with the surrounding lines
+

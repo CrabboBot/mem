@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -41,3 +42,40 @@ class TestSearch:
         assert run_cli("search", "deployed", "--limit", "1") == 0
         out = capsys.readouterr().out
         assert out.strip().count("deployed") == 1
+
+
+class TestContextAndJson:
+    def _seed_three(self, run_cli):
+        run_cli("add", "first line")
+        run_cli("add", "deployed sift v2", "--project", "sift")
+        run_cli("add", "third line")
+
+    def test_context_lines_around_match(self, run_cli, tmp_path, capsys):
+        self._seed_three(run_cli)
+        assert run_cli("search", "deployed", "--context", "1") == 0
+        out = capsys.readouterr().out
+        assert "first line" in out
+        assert "third line" in out
+
+    def test_json_shape(self, run_cli, tmp_path, capsys):
+        self._seed_three(run_cli)
+        assert run_cli("search", "deployed", "--json") == 0
+        data = json.loads(capsys.readouterr().out)
+        r = data["results"][0]
+        assert r["file"].endswith(".md")
+        assert isinstance(r["line"], int)
+        assert "deployed" in r["text"]
+        assert "context" not in r
+
+    def test_json_with_context(self, run_cli, tmp_path, capsys):
+        self._seed_three(run_cli)
+        assert run_cli("search", "deployed", "--context", "1", "--json") == 0
+        data = json.loads(capsys.readouterr().out)
+        ctx = data["results"][0]["context"]
+        assert any("first line" in c for c in ctx)
+
+    def test_json_no_match(self, run_cli, tmp_path, capsys):
+        self._seed_three(run_cli)
+        assert run_cli("search", "zzznomatch", "--json") == 0
+        data = json.loads(capsys.readouterr().out)
+        assert data == {"results": []}
