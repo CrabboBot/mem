@@ -80,3 +80,23 @@ class TestStatus:
         assert run_cli("status") == 0
         out = capsys.readouterr().out
         assert "missing" in out
+
+
+class TestStatusNormalization:
+    def test_status_normalizes_paths(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setenv("HOME", str(tmp_path / "h"))
+        monkeypatch.delenv("MEM_DIR", raising=False)
+        memdir = tmp_path / "h" / ".local" / "share" / "mem"
+        memdir.mkdir(parents=True)
+        (memdir / "config.json").write_text(
+            '{"memory_dir": "%s", "daily_dir": "daily", "memory_file": "../MEMORY.md"}' % memdir,
+            encoding="utf-8",
+        )
+        (memdir / "daily").mkdir()
+        from mem.cli import main
+        assert main([]) != 0  # no command -> usage error; just to exercise parse
+        code = main(["--memory-dir", str(memdir), "status"])
+        assert code == 0
+        out = capsys.readouterr().out
+        assert ".." not in out
+        assert str((memdir.parent / "MEMORY.md").resolve()) in out

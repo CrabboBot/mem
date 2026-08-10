@@ -8,6 +8,7 @@ from .notes import now
 from .summary import day_from_filename, day_range
 
 TIMESTAMP_RE = re.compile(r"^- \d{4}-\d{2}-\d{2}T[^ ]+ - ")
+LIST_MARKER_RE = re.compile(r"^[-*+]\s+")
 
 
 def _keyword_re(keywords):
@@ -28,6 +29,7 @@ def candidates(cfg: Config, last: int | None = None, since: str | None = None):
     mem_norm = _normalize(mem_content)
 
     found = []
+    seen = set()
     if cfg.daily_dir.is_dir():
         for path in sorted(cfg.daily_dir.rglob("*.md")):
             d = day_from_filename(path)
@@ -44,8 +46,11 @@ def candidates(cfg: Config, last: int | None = None, since: str | None = None):
                 if not kw_re.search(line):
                     continue
                 body = TIMESTAMP_RE.sub("", line).strip()
-                if _normalize(body) in mem_norm:
+                body = LIST_MARKER_RE.sub("", body).strip()
+                norm = _normalize(body)
+                if norm in mem_norm or norm in seen:
                     continue
+                seen.add(norm)
                 found.append((path, body))
     return found
 
