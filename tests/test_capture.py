@@ -50,3 +50,25 @@ class TestToday:
         f = tmp_path / "mem" / "daily" / f"{_today()}.md"
         assert f.is_file()
         assert f.read_text().strip() == f"# {_today()}"
+
+
+class TestAddBackfill:
+    def test_backfill_creates_past_file(self, run_cli, tmp_path):
+        assert run_cli("add", "merged tala PR", "--date", "2026-08-09") == 0
+        f = tmp_path / "mem" / "daily" / "2026-08-09.md"
+        lines = f.read_text(encoding="utf-8").splitlines()
+        assert lines[0] == "# 2026-08-09"
+        assert "merged tala PR" in lines[1]
+        assert not (tmp_path / "mem" / "daily" / f"{_today()}.md").exists()
+
+    def test_backfill_appends_to_existing(self, run_cli, tmp_path):
+        run_cli("add", "first", "--date", "2026-08-09")
+        run_cli("add", "second", "--date", "2026-08-09")
+        content = (tmp_path / "mem" / "daily" / "2026-08-09.md").read_text()
+        assert "first" in content and "second" in content
+
+    def test_invalid_date_rejected(self, run_cli, tmp_path, capsys):
+        code = run_cli("add", "note", "--date", "2026-13-99")
+        assert code != 0
+        assert "error" in capsys.readouterr().err.lower()
+        assert not (tmp_path / "mem" / "daily" / "2026-13-99.md").exists()

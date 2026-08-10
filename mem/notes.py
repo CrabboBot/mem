@@ -20,18 +20,19 @@ def today_file(cfg: Config) -> Path:
     return cfg.daily_dir / f"{today_iso(cfg)}.md"
 
 
-def _ensure_daily_file(cfg: Config, path: Path) -> None:
+def _ensure_daily_file(cfg: Config, path: Path, day: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
-        path.write_text(f"# {today_iso(cfg)}\n", encoding="utf-8")
+        path.write_text(f"# {day}\n", encoding="utf-8")
 
 
-def add(cfg: Config, text: str, tags=(), project: str | None = None) -> str:
+def add(cfg: Config, text: str, tags=(), project: str | None = None, date=None) -> str:
     text = (text or "").strip()
     if not text:
         raise ValueError("note text is empty")
-    path = today_file(cfg)
-    _ensure_daily_file(cfg, path)
+    day = (date or now(cfg).date()).isoformat()
+    path = cfg.daily_dir / f"{day}.md"
+    _ensure_daily_file(cfg, path, day)
     ts = now(cfg).isoformat(timespec="seconds")
     line = f"- {ts} - {text}"
     for tag in tags or []:
@@ -45,5 +46,5 @@ def add(cfg: Config, text: str, tags=(), project: str | None = None) -> str:
 
 def today(cfg: Config) -> str:
     path = today_file(cfg)
-    _ensure_daily_file(cfg, path)
+    _ensure_daily_file(cfg, path, today_iso(cfg))
     return path.read_text(encoding="utf-8")

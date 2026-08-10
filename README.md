@@ -20,8 +20,11 @@ mem init                                  # create the layout
 mem add "remember to check the pipeline"  # append a timestamped note
 echo "deployed v2" | mem add              # or pipe it in
 mem add "fixed bug" --tag coding --project sift
+mem add "merged tala PR" --date 2026-08-09  # backfill a past day
 mem today                                 # show today's notes
 mem search deployed                       # find things
+mem search deployed --context 2           # with surrounding lines
+mem search deployed --json                # machine-readable
 mem summary --last 7                      # what happened this week
 mem distill --last 7 --apply              # propose/apply MEMORY.md updates
 ```
@@ -63,9 +66,9 @@ The layout is fully configurable — point `daily_dir` and `memory_file` at any 
 | --- | --- |
 | `mem init` | Create the memory directory layout (idempotent) |
 | `mem status` | Show resolved paths and whether they exist |
-| `mem add [text]` | Append a timestamped note to today's file (stdin if no text) |
+| `mem add [text] [--date YYYY-MM-DD]` | Append a timestamped note (default: today's file; `--date` backfills a past day; stdin if no text) |
 | `mem today` | Print today's daily file |
-| `mem search QUERY [--limit N]` | Case-insensitive search of daily notes and MEMORY.md |
+| `mem search QUERY [--limit N] [--context N] [--json]` | Case-insensitive search of daily notes and MEMORY.md; `--context` adds surrounding lines; `--json` emits `{results: [{file, line, text, context}]}` |
 | `mem summary --last N \| --since DATE [--json]` | Per-day grouping with tag/project breakdown |
 | `mem distill --last N \| --since DATE [--apply]` | Propose MEMORY.md additions from keyword lines; `--apply` writes them |
 

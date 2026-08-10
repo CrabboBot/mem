@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from datetime import date
 
 from . import __version__
 from . import distill as distill_mod
@@ -27,12 +28,15 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("text", nargs="?", help="note text (or read from stdin)")
     pa.add_argument("--tag", action="append", default=[], help="tag (repeatable)")
     pa.add_argument("--project", help="project name")
+    pa.add_argument("--date", help="target date YYYY-MM-DD (default: today)")
 
     sub.add_parser("today", help="print today's daily file")
 
     ps = sub.add_parser("search", help="search daily notes and MEMORY.md")
     ps.add_argument("query")
     ps.add_argument("--limit", type=int, help="maximum number of results")
+    ps.add_argument("--context", type=int, help="lines of context per match")
+    ps.add_argument("--json", action="store_true", help="machine-readable output")
 
     pm = sub.add_parser("summary", help="summarize notes over a day range")
     pm.add_argument("--last", type=int, help="number of days back, inclusive")
@@ -68,7 +72,14 @@ def main(argv=None) -> int:
             text = args.text
             if text is None:
                 text = sys.stdin.read()
-            notes.add(cfg, text, tags=args.tag, project=args.project)
+            target = None
+            if args.date:
+                try:
+                    target = date.fromisoformat(args.date)
+                except ValueError:
+                    print(f"error: invalid --date {args.date!r} (expected YYYY-MM-DD)", file=sys.stderr)
+                    return 2
+            notes.add(cfg, text, tags=args.tag, project=args.project, date=target)
             return 0
 
         if args.command == "today":
@@ -76,11 +87,18 @@ def main(argv=None) -> int:
             return 0
 
         if args.command == "search":
-            results = search_mod.search(cfg, args.query, limit=args.limit)
+            ctx = args.context or 0
+            results = search_mod.search(cfg, args.query, limit=args.limit, context=ctx)
             if not results:
-                print("no matches found")
+                if args.json:
+                    print(json.dumps({"results": []}, indent=2))
+                else:
+                    print("no matches found")
                 return 0
-            print("\n".join(search_mod.render(results, cfg.memory_dir)))
+            if args.json:
+                print(search_mod.render_json(results, cfg.memory_dir, include_context=ctx > 0))
+            else:
+                print("\n".join(search_mod.render(results, cfg.memory_dir)))
             return 0
 
         if args.command == "summary":
